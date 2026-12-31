@@ -39,3 +39,51 @@ test("upgrade prompt for non-free plan uses plan limit copy", () => {
   assert.equal(prompt.body, "Your Pro plan allows up to 25 projects.");
   assert.equal(prompt.cta, "Contact Sales");
 });
+
+test("free plan cannot export projects as CSV", () => {
+  const svc = new WorkspaceService({ planId: "free" });
+  svc.createProject({ name: "Alpha" });
+  assert.deepEqual(svc.exportProjectsCsv(), {
+    ok: false,
+    code: "CSV_EXPORT_NOT_ALLOWED",
+  });
+});
+
+test("pro plan exports header and one row per project", () => {
+  const svc = new WorkspaceService({ planId: "pro" });
+  svc.createProject({ name: "Alpha", owner: "ann" });
+  svc.createProject({ name: "Beta" });
+  const result = svc.exportProjectsCsv();
+  assert.equal(result.ok, true);
+  assert.equal(
+    result.csv,
+    [
+      "id,name,owner,createdAt",
+      "prj_1,Alpha,ann,2026-12-01T00:00:00Z",
+      "prj_2,Beta,unassigned,2026-12-01T00:00:00Z",
+    ].join("\n"),
+  );
+});
+
+test("pro plan with no projects exports header only", () => {
+  const svc = new WorkspaceService({ planId: "pro" });
+  assert.deepEqual(svc.exportProjectsCsv(), {
+    ok: true,
+    csv: "id,name,owner,createdAt",
+  });
+});
+
+test("CSV export quotes commas, quotes and newlines", () => {
+  const svc = new WorkspaceService({ planId: "pro" });
+  svc.createProject({ name: 'Say "hi", world' });
+  svc.createProject({ name: "Line1\nLine2" });
+  const { csv } = svc.exportProjectsCsv();
+  assert.equal(
+    csv,
+    [
+      "id,name,owner,createdAt",
+      'prj_1,"Say ""hi"", world",unassigned,2026-12-01T00:00:00Z',
+      'prj_2,"Line1\nLine2",unassigned,2026-12-01T00:00:00Z',
+    ].join("\n"),
+  );
+});

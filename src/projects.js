@@ -36,4 +36,23 @@ export class WorkspaceService {
   listProjects() {
     return [...this.projects];
   }
+
+  exportProjectsCsv() {
+    if (!getPlan(this.planId).csvExport) {
+      return { ok: false, code: "CSV_EXPORT_NOT_ALLOWED" };
+    }
+    const columns = ["id", "name", "owner", "createdAt"];
+    const rows = this.projects.map((project) =>
+      columns.map((column) => escapeCsvField(project[column])).join(","),
+    );
+    return { ok: true, csv: [columns.join(","), ...rows].join("\n") };
+  }
+}
+
+function escapeCsvField(value) {
+  const text = String(value ?? "");
+  if (/[",\n\r]/.test(text)) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
 }
