@@ -1,0 +1,9 @@
+{
+  "name": "qa-01-pm-workspaces",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "node --check src/plans.js && node --check src/projects.js && node --check src/uiCopy.js"
+  }
+}
