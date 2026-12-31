@@ -41,3 +41,46 @@ test("upgrade prompt body tracks PLANS.free.maxProjects", () => {
     PLANS.free.maxProjects = original;
   }
 });
+
+test("free plan CSV export is rejected", () => {
+  const svc = new WorkspaceService({ planId: "free" });
+  svc.createProject({ name: "A" });
+  assert.deepEqual(svc.exportProjectsCsv(), {
+    ok: false,
+    code: "CSV_EXPORT_NOT_ALLOWED",
+  });
+});
+
+test("pro plan CSV export has header and rows without trailing newline", () => {
+  const svc = new WorkspaceService({ planId: "pro" });
+  svc.createProject({ name: "Alpha", owner: "ann" });
+  svc.createProject({ name: "Beta" });
+  const res = svc.exportProjectsCsv();
+  assert.equal(res.ok, true);
+  assert.equal(
+    res.csv,
+    [
+      "id,name,owner,createdAt",
+      "prj_1,Alpha,ann,2026-12-01T00:00:00Z",
+      "prj_2,Beta,unassigned,2026-12-01T00:00:00Z",
+    ].join("\n"),
+  );
+});
+
+test("CSV export escapes commas, quotes and newlines per RFC 4180", () => {
+  const svc = new WorkspaceService({ planId: "pro" });
+  svc.createProject({ name: 'Say "hi", world', owner: "a\nb" });
+  const res = svc.exportProjectsCsv();
+  assert.equal(
+    res.csv,
+    'id,name,owner,createdAt\nprj_1,"Say ""hi"", world","a\nb",2026-12-01T00:00:00Z',
+  );
+});
+
+test("CSV export of an empty project list is the header only", () => {
+  const svc = new WorkspaceService({ planId: "pro" });
+  assert.deepEqual(svc.exportProjectsCsv(), {
+    ok: true,
+    csv: "id,name,owner,createdAt",
+  });
+});
