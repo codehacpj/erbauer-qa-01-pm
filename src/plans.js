@@ -2,7 +2,7 @@ export const PLANS = {
   free: {
     id: "free",
     name: "Free",
-    maxProjects: 3,
+    maxProjects: 5,
     maxMembers: 2,
     csvExport: false,
   },
